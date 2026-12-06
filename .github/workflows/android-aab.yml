@@ -1,0 +1,112 @@
+name: Play 스토어용 AAB 빌드
+
+# 사용법
+#   1) 저장소 Settings > Secrets and variables > Actions 에 비밀값 4개 등록
+#      ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+#   2) Actions 탭 > "Play 스토어용 AAB 빌드" > Run workflow (브랜치: app)
+#   3) 끝난 실행 화면 아래 Artifacts 에서 AFPK-FinPlan-play-… 를 내려받아 압축을 풀면 .aab 파일
+#
+# 이 파일이 바뀌어 push 될 때는 임시 키로 "빌드가 되는지만" 확인하고, 결과물은 올리지 않습니다.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [app]
+    paths:
+      - '.github/workflows/android-aab.yml'
+      - 'android/app/build.gradle'
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+      VERSION_NAME: 1.0.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Node 24 설치
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: JDK 21 설치
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: 안드로이드 SDK 라이선스 동의 및 플랫폼 준비
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-37" > /dev/null || echo "android-37 플랫폼은 Gradle이 자동으로 내려받습니다."
+
+      - name: 업로드 키 준비
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          KS="$RUNNER_TEMP/upload-keystore.jks"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+              echo "::error::업로드 키 비밀값 4개(ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD)를 먼저 저장소 Secrets에 등록하세요."
+              exit 1
+            fi
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$KS"
+            {
+              echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "ANDROID_KEY_ALIAS=$KEY_ALIAS"
+              echo "ANDROID_KEY_PASSWORD=$KEY_PASSWORD"
+            } >> "$GITHUB_ENV"
+          else
+            # 빌드 확인용 임시 키 (이 결과물은 Play에 올리지 않음)
+            keytool -genkeypair -keystore "$KS" -storepass temp-check -keypass temp-check \
+              -alias check -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Build Check" > /dev/null
+            {
+              echo "ANDROID_KEYSTORE_PASSWORD=temp-check"
+              echo "ANDROID_KEY_ALIAS=check"
+              echo "ANDROID_KEY_PASSWORD=temp-check"
+            } >> "$GITHUB_ENV"
+          fi
+          echo "ANDROID_KEYSTORE_PATH=$KS" >> "$GITHUB_ENV"
+
+      - name: 의존성 설치
+        run: npm ci
+
+      - name: 웹 앱 파일을 안드로이드 프로젝트로 복사
+        run: npx cap sync android
+
+      - name: AAB 빌드 (출시용)
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew bundleRelease --no-daemon --stacktrace \
+            -PappVersionCode=${{ env.VERSION_CODE }} \
+            -PappVersionName=${{ env.VERSION_NAME }}
+          cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/AFPK-FinPlan-${{ env.VERSION_NAME }}.aab"
+
+      - name: AAB 내려받기용으로 보관
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: AFPK-FinPlan-play-${{ env.VERSION_NAME }}
+          path: AFPK-FinPlan-${{ env.VERSION_NAME }}.aab
+          retention-days: 30
+
+      - name: 결과 요약
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "### AAB 빌드 완료: 버전 ${{ env.VERSION_NAME }} (버전 코드 ${{ env.VERSION_CODE }})" >> "$GITHUB_STEP_SUMMARY"
+            echo "아래 Artifacts에서 내려받아 압축을 풀고, .aab 파일을 Play Console에 올리세요." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### 빌드 확인 성공 (임시 키 사용, Play 업로드용 아님)" >> "$GITHUB_STEP_SUMMARY"
+          fi

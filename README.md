@@ -30,6 +30,9 @@ app/                            앱 화면 = PWA + 안드로이드 앱에 들어
 android/                        Capacitor 안드로이드 프로젝트
 assets/                         안드로이드 아이콘·스플래시 원본 이미지
 .github/workflows/android-apk.yml   푸시할 때마다 APK 자동 빌드 → Releases에 업로드
+.github/workflows/android-aab.yml   Play 스토어용 AAB 빌드 (Actions에서 직접 실행, 업로드 키 Secrets 필요)
+store/                          Play 스토어 등록용 아이콘·그래픽 이미지·스크린샷
+app/privacy.html                개인정보처리방침 (Play 등록 시 URL로 사용)
 ```
 
 ## 설치하기

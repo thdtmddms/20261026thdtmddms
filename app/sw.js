@@ -1,6 +1,6 @@
 /* AFPK FinPlan 서비스워커 — 앱 파일을 기기에 저장해 오프라인에서도 실행
    앱 파일을 고치면 CACHE_VERSION 숫자를 올려 주세요. */
-const CACHE_VERSION = 'afpk-finplan-v2';
+const CACHE_VERSION = 'afpk-finplan-v3';
 const APP_FILES = [
   './',
   './index.html',
