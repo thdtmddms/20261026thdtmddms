@@ -1,0 +1,21 @@
+{
+  "appId": "io.github.thdtmddms.finplan",
+  "appName": "AFPK FinPlan",
+  "webDir": "app",
+  "backgroundColor": "#0a192f",
+  "android": {
+    "backgroundColor": "#0a192f"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover",
+      "style": "DARK"
+    },
+    "SplashScreen": {
+      "launchShowDuration": 800,
+      "backgroundColor": "#0a192f",
+      "showSpinner": false
+    }
+  }
+}

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">AFPK FinPlan</string>
+    <string name="title_activity_main">AFPK FinPlan</string>
+    <string name="package_name">io.github.thdtmddms.finplan</string>
+    <string name="custom_url_scheme">io.github.thdtmddms.finplan</string>
+</resources>

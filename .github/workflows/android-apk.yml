@@ -1,0 +1,79 @@
+name: 안드로이드 APK 빌드
+
+on:
+  push:
+    branches: [app, main]
+    paths:
+      - 'app/**'
+      - 'android/**'
+      - 'capacitor.config.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/android-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      VERSION_NAME: 1.0.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Node 24 설치 (Capacitor 9 요구사항)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: JDK 21 설치
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: 안드로이드 SDK 라이선스 동의 및 플랫폼 준비
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-37" > /dev/null || echo "android-37 플랫폼은 Gradle이 자동으로 내려받습니다."
+
+      - name: 의존성 설치
+        run: npm ci
+
+      - name: 웹 앱 파일을 안드로이드 프로젝트로 복사
+        run: npx cap sync android
+
+      - name: APK 빌드
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace \
+            -PappVersionCode=${{ github.run_number }} \
+            -PappVersionName=${{ env.VERSION_NAME }}
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/AFPK-FinPlan.apk"
+
+      - name: 빌드 결과 보관 (Actions 아티팩트)
+        uses: actions/upload-artifact@v4
+        with:
+          name: AFPK-FinPlan-${{ env.VERSION_NAME }}
+          path: AFPK-FinPlan.apk
+
+      - name: 릴리스에 APK 올리기 (휴대폰에서 바로 다운로드)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "apk-v${VERSION_NAME}" AFPK-FinPlan.apk \
+            --target "${{ github.sha }}" \
+            --title "AFPK FinPlan 안드로이드 앱 v${VERSION_NAME}" \
+            --notes "브랜치 ${{ github.ref_name }} 커밋 ${{ github.sha }} 기준으로 자동 빌드된 APK입니다. 안드로이드 휴대폰에서 AFPK-FinPlan.apk를 내려받아 설치하세요. (처음 설치할 때 '출처를 알 수 없는 앱 설치' 허용이 필요할 수 있습니다.)" \
+            --latest

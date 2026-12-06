@@ -1,0 +1,156 @@
+/* =========================================================
+   AFPK FinPlan 앱 전용 스타일 (모바일 앱 셸)
+   - 원본 웹 디자인은 그대로 두고, 1024px 미만에서만 앱 형태로 전환
+   ========================================================= */
+
+html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- 하단 탭바 ---------- */
+.app-tabbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+    background: rgba(255, 255, 255, 0.96);
+    -webkit-backdrop-filter: saturate(180%) blur(12px);
+    backdrop-filter: saturate(180%) blur(12px);
+    border-top: 1px solid #e2e8f0;
+    box-shadow: 0 -6px 20px -12px rgba(15, 23, 42, 0.25);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+}
+.tab-btn {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 58px;
+    padding: 8px 2px 6px;
+    color: #94a3b8;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+    transition: color 0.15s ease;
+}
+.tab-btn i {
+    font-size: 18px;
+    line-height: 1;
+    transition: transform 0.15s ease;
+}
+.tab-btn.active {
+    color: #1d4ed8;
+}
+.tab-btn.active i {
+    transform: translateY(-1px) scale(1.08);
+}
+.tab-btn.active::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 28%;
+    right: 28%;
+    height: 3px;
+    border-radius: 0 0 4px 4px;
+    background: #1d4ed8;
+}
+.tab-btn:active i {
+    transform: scale(0.9);
+}
+
+/* 아이폰 설치 안내: 탭바 바로 위 */
+.app-hint {
+    bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+}
+
+/* 설치 버튼 */
+#app-install-btn {
+    white-space: nowrap;
+}
+
+/* ---------- 모바일(1024px 미만) 앱 레이아웃 ---------- */
+@media (max-width: 1023.98px) {
+    body {
+        padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
+        overscroll-behavior-y: none;
+    }
+
+    /* 상태바(노치) 영역까지 네이비 앱바 확장 */
+    .app-header {
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-left: env(safe-area-inset-left, 0px);
+        padding-right: env(safe-area-inset-right, 0px);
+    }
+    .app-header .preset-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding-top: 9px;
+        padding-bottom: 9px;
+    }
+    .app-header .preset-btn.active {
+        background-color: #2563eb !important;
+        border-color: #60a5fa !important;
+        color: #ffffff !important;
+    }
+    .app-header .preset-btn.active i {
+        color: #ffffff !important;
+    }
+
+    /* 아이폰에서 입력칸을 누를 때 화면이 확대되지 않도록 16px 유지 */
+    input[type="text"],
+    input[type="number"],
+    input[type="tel"],
+    input:not([type]),
+    select,
+    textarea {
+        font-size: 16px !important;
+    }
+
+    /* 터치 기기에서는 hover 들썩임 제거 */
+    .nav-card:hover {
+        transform: none;
+    }
+
+    /* 토스트: 노치 아래, 화면 폭 안에서 줄바꿈 */
+    #action-toast {
+        top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
+        width: max-content;
+        max-width: calc(100vw - 32px);
+        border-radius: 16px;
+        line-height: 1.4;
+    }
+
+    /* 버튼 누름 피드백 */
+    button:active {
+        opacity: 0.85;
+    }
+}
+
+/* 홈 화면 앱(standalone)으로 실행 중일 때 */
+@media (display-mode: standalone) {
+    body {
+        -webkit-user-select: none;
+        user-select: none;
+    }
+    input,
+    textarea,
+    select,
+    main p,
+    main td,
+    main li,
+    main h4 {
+        -webkit-user-select: text;
+        user-select: text;
+    }
+}
