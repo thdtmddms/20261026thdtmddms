@@ -1,0 +1,12 @@
+/*
+Pretendard (c) 2021 Kil Hyung-jin — SIL Open Font License 1.1
+https://github.com/orioncactus/pretendard
+가변(Variable) 폰트 하나로 모든 굵기를 오프라인에서 제공합니다.
+*/
+@font-face {
+	font-family: 'Pretendard';
+	font-weight: 45 920;
+	font-style: normal;
+	font-display: swap;
+	src: url('./PretendardVariable.woff2') format('woff2-variations'), url('./PretendardVariable.woff2') format('woff2');
+}
