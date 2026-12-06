@@ -182,13 +182,63 @@
         if (hashMatch) window.goStep(parseInt(hashMatch[1], 10) - 1);
 
         restoring = false;
-        if (restored) {
+        if (!restored) syncTabbar(window.currentStep || 0);
+
+        var startOpen = setupStartScreen(restored);
+        if (restored && !startOpen) {
             call('showActionToast', '이전에 입력한 재무 데이터를 불러왔어요.', null);
-        } else {
-            syncTabbar(window.currentStep || 0);
         }
         setupInstallUI();
         setupNativeBars();
+    }
+
+    // ---------- 시작 화면 ----------
+    var STARTED_KEY = 'afpk-finplan:started';
+
+    function setupStartScreen(hasSavedData) {
+        var screen = document.getElementById('start-screen');
+        var root = document.documentElement;
+        if (!screen || !root.classList.contains('start-open')) return false;
+
+        if (hasSavedData) {
+            var label = document.getElementById('start-btn-main-label');
+            var note = document.getElementById('start-saved-note');
+            if (label) label.textContent = '이어서 진단하기';
+            if (note) note.style.display = 'block';
+        }
+
+        function closeStart(afterClose) {
+            if (screen.classList.contains('is-leaving')) return;
+            try { window.sessionStorage.setItem(STARTED_KEY, '1'); } catch (e) { /* 무시 */ }
+            screen.classList.add('is-leaving');
+            setTimeout(function () {
+                root.classList.remove('start-open');
+                root.classList.add('skip-start');
+                screen.classList.remove('is-leaving');
+                if (afterClose) afterClose();
+            }, 400);
+        }
+
+        var mainBtn = document.getElementById('start-btn-main');
+        if (mainBtn) {
+            mainBtn.addEventListener('click', function () {
+                closeStart(function () {
+                    if (hasSavedData) call('showActionToast', '지난번 입력한 데이터로 이어서 진단해요.', null);
+                });
+            });
+        }
+
+        // 가상 케이스(30대 맞벌이 신혼부부) 데이터를 전체 단계에 채우고 STEP 01부터 시작
+        var caseBtn = document.getElementById('start-btn-case');
+        if (caseBtn) {
+            caseBtn.addEventListener('click', function () {
+                closeStart(function () {
+                    call('loadPreset', 'case2');
+                    window.goStep(0);
+                });
+            });
+        }
+        return true;
     }
 
     if (document.readyState === 'loading') {

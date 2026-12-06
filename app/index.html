@@ -88,8 +88,56 @@
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
     </style>
+    <script>
+        // 같은 실행 중 새로고침했거나 바로가기(#step-N)로 열었으면 시작 화면 생략 (깜빡임 방지용으로 미리 판단)
+        try {
+            if (sessionStorage.getItem('afpk-finplan:started') || /^#step-[1-6]$/.test(location.hash)) {
+                document.documentElement.classList.add('skip-start');
+            } else {
+                document.documentElement.classList.add('start-open');
+            }
+        } catch (e) { document.documentElement.classList.add('start-open'); }
+    </script>
 </head>
 <body class="min-h-screen flex flex-col justify-between pb-16">
+
+    <!-- 앱 시작 화면 -->
+    <div id="start-screen" role="dialog" aria-modal="true" aria-labelledby="start-title">
+        <div class="start-inner">
+            <div class="start-top start-anim" style="--d:0ms">
+                <span class="start-badge"><i class="fa-solid fa-crown"></i>AFPK 6단계 표준 재무설계 프로세스</span>
+            </div>
+
+            <div class="start-hero">
+                <img src="icons/icon-512.png" alt="" class="start-logo start-anim" style="--d:80ms" width="96" height="96">
+                <h1 id="start-title" class="start-title start-anim" style="--d:160ms">AFPK FinPlan</h1>
+                <p class="start-sub start-anim" style="--d:220ms">생애주기 맞춤 재무설계 시뮬레이터</p>
+                <p class="start-desc start-anim" style="--d:280ms">우리 집 수입·지출과 자산·부채를 입력하면<br>재무진단부터 절세·정부 지원제도까지 한 번에 살펴봐요.</p>
+            </div>
+
+            <ul class="start-steps start-anim" style="--d:360ms" aria-label="6단계 구성">
+                <li><i class="fa-solid fa-heart-pulse"></i><span>재무진단</span></li>
+                <li><i class="fa-solid fa-shield-halved"></i><span>위기관리</span></li>
+                <li><i class="fa-solid fa-scale-balanced"></i><span>상환 vs 투자</span></li>
+                <li><i class="fa-solid fa-piggy-bank"></i><span>절세설계</span></li>
+                <li><i class="fa-solid fa-book-open-reader"></i><span>재무용어</span></li>
+                <li><i class="fa-solid fa-landmark"></i><span>금융정책</span></li>
+            </ul>
+
+            <div class="start-actions start-anim" style="--d:440ms">
+                <button type="button" id="start-btn-main" class="start-btn-primary">
+                    <i class="fa-solid fa-pen-to-square"></i><span id="start-btn-main-label">내 재무 데이터로 시작하기</span>
+                </button>
+                <p id="start-saved-note" class="start-saved-note" style="display:none"><i class="fa-solid fa-clock-rotate-left"></i>지난번 입력한 데이터가 저장되어 있어요</p>
+                <button type="button" id="start-btn-case" class="start-btn-secondary">
+                    <i class="fa-solid fa-star"></i>가상 케이스로 체험하기
+                    <small>예시 가구: 30대 맞벌이 신혼부부 · 출산·육아휴직 대비</small>
+                </button>
+            </div>
+
+            <p class="start-foot start-anim" style="--d:520ms">AFPK 교육과정 참고 · 비공식 교육용 시뮬레이터 (IFPK 공식 서비스 아님)</p>
+        </div>
+    </div>
 
     <!-- 상단 플로팅 알림 토스트 (버튼 클릭 시 정상 작동 피드백 표시) -->
     <div id="action-toast" style="display: none;" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 text-white px-5 py-2.5 rounded-full shadow-2xl border border-emerald-400/50 flex items-center space-x-2 text-xs sm:text-sm font-bold transition-all">
